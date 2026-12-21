@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مشوار بدر - نموذج تفاعلي</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: linear-gradient(135deg, #0f172a, #1e293b); display: flex; justify-content: center; padding: 20px; min-height: 100vh; align-items: center; }
+    .phone { width: 390px; background: #f8fafc; border-radius: 34px; box-shadow: 0 24px 60px rgba(0,0,0,0.45); overflow: hidden; border: 8px solid #0f172a; }
+    .appbar { background: linear-gradient(135deg, #059669, #10b981); color: #fff; padding: 18px 16px; display: flex; justify-content: space-between; align-items: center; }
+    .appbar.driver { background: linear-gradient(135deg, #312e81, #4f46e5); }
+    .qute-banner { background: linear-gradient(135deg, #fef3c7, #fde68a); color: #78350f; padding: 10px 14px; border-radius: 14px; display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-weight: bold; font-size: 13px; border: 1px solid #fcd34d; }
+    .content { padding: 18px; min-height: 550px; }
+    input, select { width: 100%; padding: 12px; margin: 6px 0; border-radius: 12px; border: 1px solid #cbd5e1; font-size: 14px; background: #fff; outline: none; }
+    input:focus { border-color: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,0.15); }
+    button { width: 100%; padding: 12px; margin: 6px 0; border-radius: 12px; background: linear-gradient(135deg, #059669, #10b981); color: #fff; border: none; font-weight: bold; cursor: pointer; font-size: 14px; box-shadow: 0 4px 12px rgba(16,185,129,0.25); }
+    button.driver-btn { background: linear-gradient(135deg, #3730a3, #4f46e5); box-shadow: 0 4px 12px rgba(79,70,229,0.25); }
+    button.outline { background: #fff; color: #3730a3; border: 1.5px solid #4f46e5; box-shadow: none; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; }
+    .chip { background: #e2e8f0; color: #1e293b; padding: 6px 12px; border-radius: 20px; font-size: 12px; white-space: nowrap; cursor: pointer; font-weight: 500; }
+    .chip:hover { background: #10b981; color: #fff; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; margin-top: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .hidden { display: none; }
+    .row { display: flex; gap: 8px; }
+    .badge { display: inline-block; padding: 5px 10px; border-radius: 8px; font-size: 12px; background: #fef3c7; color: #92400e; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div id="appbar" class="appbar">
+      <strong id="barTitle">مشوار بدر - تسجيل الدخول</strong>
+      <label id="switchBox" class="hidden" style="font-size:12px; cursor:pointer;">
+        <input type="checkbox" id="modeSwitch" style="width:auto;" onchange="toggleMode()" /> كابتن
+      </label>
+    </div>
+
+    <div class="content">
+      <!-- 1. Auth Screen -->
+      <div id="authScreen">
+        <div class="qute-banner">🛺 مشوار بدر • خدمة سيارات بجاج كيوت الذكية</div>
+        <h3>أهلاً بك في مشوار بدر</h3>
+        <input id="userName" placeholder="الاسم" value="إسلام" />
+        <input id="userPhone" placeholder="رقم الموبايل (01xxxxxxxxx)" value="01012345678" />
+        <input id="userNationalId" placeholder="الرقم القومي (للطوارئ والأمان)" />
+        <input id="userEmergency" placeholder="رقم موبايل للطوارئ (أحد الأقارب)" />
+        <div id="otpBox" class="hidden">
+          <input id="otpCode" placeholder="أدخل كود التفعيل (تجريبي: 1234)" />
+        </div>
+        <div class="row">
+          <button onclick="login(false)">دخول كـ عميل</button>
+          <button class="driver-btn" onclick="login(true)">دخول كـ كابتن</button>
+        </div>
+      </div>
+
+      <!-- 2. Passenger Screen -->
+      <div id="passengerScreen" class="hidden">
+        <label>نقطة الانطلاق (مدينة بدر):</label>
+        <input id="pickup" value="الحي الأول" />
+        <label>الوجهة (مدينة بدر):</label>
+        <input id="dropoff" value="جامعة بدر (BUC)" />
+        <div class="chips" id="landmarkChips"></div>
+        <label>السعر المقترح (جنيه):</label>
+        <input id="price" type="number" value="35" />
+        <button onclick="createRide()">اطلب رحلة الآن</button>
+        <p id="rideStatus" style="font-weight:bold; color:#16a34a;"></p>
+        <div id="offersList"></div>
+      </div>
+
+      <!-- 3. Driver Verification Screen -->
+      <div id="verifyScreen" class="hidden">
+        <h3>تفعيل حساب الكابتن (بجاج كيوت)</h3>
+        <input value="بجاج كيوت (Qute)" readonly />
+        <input id="serialNum" placeholder="الرقم المسلسل للمركبة (كيوت)" />
+        <button class="outline" onclick="this.innerText='✅ تم إرفاق البطاقة الشخصية'">إرفاق صورة البطاقة الشخصية</button>
+        <button class="outline" onclick="this.innerText='✅ تم إرفاق صورة الرقم المسلسل'">إرفاق صورة الرقم المسلسل / المركبة</button>
+        <button class="driver-btn" onclick="submitVerify()">إرسال للمراجعة</button>
+        <p id="verifyMsg"></p>
+      </div>
+
+      <!-- 4. Driver Screen -->
+      <div id="driverScreen" class="hidden">
+        <span class="badge">حساب مفعل - بجاج كيوت</span>
+        <h4>طلبات الرحلات في مدينة بدر:</h4>
+        <div id="driverRides"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const landmarks = ['الحي الأول','الحي الثاني','الحي الثالث','الحي الرابع','الحي الخامس','الحي السادس','الحي السابع','جامعة بدر (BUC)','الجامعة الروسية (ERU)','جهاز مدينة بدر','المنطقة الصناعية','موقف بدر','سكن مصر','دار مصر'];
+    const chipsEl = document.getElementById('landmarkChips');
+    landmarks.forEach(p => {
+      const c = document.createElement('span');
+      c.className = 'chip';
+      c.innerText = p;
+      c.onclick = () => document.getElementById('dropoff').value = p;
+      chipsEl.appendChild(c);
+    });
+
+    let isDriverVerified = false;
+    let currentRide = null;
+
+    function login(asDriver) {
+      const phone = document.getElementById('userPhone').value.trim();
+      const nationalId = document.getElementById('userNationalId').value.trim();
+      if (!phone || !nationalId) {
+        return alert('من فضلك أدخل رقم الموبايل والرقم القومي أولاً');
+      }
+      const otpBox = document.getElementById('otpBox');
+      if (otpBox.classList.contains('hidden')) {
+        otpBox.classList.remove('hidden');
+        alert('تم إرسال كود التفعيل إلى ' + phone + ' (الكود التجريبي: 1234)');
+        return;
+      }
+      if (document.getElementById('otpCode').value.trim().length < 4) {
+        return alert('من فضلك أدخل كود التفعيل (1234)');
+      }
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('switchBox').classList.remove('hidden');
+      document.getElementById('modeSwitch').checked = asDriver;
+      toggleMode();
+    }
+
+    function toggleMode() {
+      const isDriver = document.getElementById('modeSwitch').checked;
+      const bar = document.getElementById('appbar');
+      document.getElementById('passengerScreen').classList.add('hidden');
+      document.getElementById('verifyScreen').classList.add('hidden');
+      document.getElementById('driverScreen').classList.add('hidden');
+
+      if (isDriver) {
+        bar.classList.add('driver');
+        document.getElementById('barTitle').innerText = 'وضع الكابتن (كيوت)';
+        if (!isDriverVerified) {
+          document.getElementById('verifyScreen').classList.remove('hidden');
+        } else {
+          document.getElementById('driverScreen').classList.remove('hidden');
+          renderDriverRides();
+        }
+      } else {
+        bar.classList.remove('driver');
+        document.getElementById('barTitle').innerText = 'وضع العميل (مدينة بدر)';
+        document.getElementById('passengerScreen').classList.remove('hidden');
+      }
+    }
+
+    function submitVerify() {
+      const serial = document.getElementById('serialNum').value.trim();
+      if (!serial) return alert('أدخل الرقم المسلسل أولاً');
+      document.getElementById('verifyMsg').innerHTML = '⏳ حسابك قيد المراجعة... <button class="driver-btn" onclick="approveMock()">محاكاة موافقة الإدارة</button>';
+    }
+
+    function approveMock() {
+      isDriverVerified = true;
+      toggleMode();
+    }
+
+    function createRide() {
+      const pickup = document.getElementById('pickup').value;
+      const dropoff = document.getElementById('dropoff').value;
+      const price = Number(document.getElementById('price').value);
+      currentRide = { pickup, dropoff, price };
+      document.getElementById('rideStatus').innerText = 'جاري البحث عن كباتن كيوت في مدينة بدر...';
+      setTimeout(() => {
+        document.getElementById('offersList').innerHTML = `
+          <div class="card">
+            <strong>كابتن أحمد (بجاج كيوت)</strong> - ${price} جنيه<br/>
+            <small>يصل خلال 3 دقائق</small>
+            <button onclick="acceptOffer()">قبول العرض</button>
+          </div>`;
+      }, 800);
+    }
+
+    function acceptOffer() {
+      document.getElementById('rideStatus').innerText = '✅ تم قبول العرض! الكابتن في الطريق إليك.';
+      document.getElementById('offersList').innerHTML = '';
+    }
+
+    function renderDriverRides() {
+      const el = document.getElementById('driverRides');
+      if (!currentRide) {
+        el.innerHTML = '<p>لا توجد طلبات حالياً. اطلب رحلة من وضع العميل لتجربتها هنا!</p>';
+        return;
+      }
+      el.innerHTML = `
+        <div class="card">
+          <strong>من: ${currentRide.pickup}</strong><br/>
+          إلى: ${currentRide.dropoff}<br/>
+          السعر المقترح: <strong>${currentRide.price} جنيه</strong>
+          <div class="row" style="margin-top:8px;">
+            <button class="driver-btn" onclick="alert('تم إرسال القبول للعميل!')">قبول (${currentRide.price} ج)</button>
+            <button class="outline" onclick="alert('تم إرسال عرض ${currentRide.price + 10} ج للعميل!')">عرض (${currentRide.price + 10} ج)</button>
+          </div>
+        </div>`;
+    }
+  </script>
+</body>
+</html>

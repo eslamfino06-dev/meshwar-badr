@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "835014509147",
+    "project_id": "meshwar-badr",
+    "storage_bucket": "meshwar-badr.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:835014509147:android:90fc22ebce14a9a631b57e",
+        "android_client_info": {
+          "package_name": "com.meshwar.badr"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCjCBP_d5ds8g9fvuKdisXfKSKthKvk1jc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
