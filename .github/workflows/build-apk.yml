@@ -11,7 +11,7 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.22.0'
+          flutter-version: '3.27.0'
       - working-directory: mobile
         run: flutter create . --project-name smart_ride_app --org com.meshwar.badr
       - working-directory: mobile
