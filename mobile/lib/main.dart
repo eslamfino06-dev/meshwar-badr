@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/auth_screen.dart';
 import 'screens/passenger_screen.dart';
@@ -20,7 +21,21 @@ void main() async {
   final prefs = await SharedPreferences.getInstance();
   final isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
   final isDriver = prefs.getBool('isDriver') ?? false;
+  _requestGpsOnStartup();
   runApp(SmartRideApp(isLoggedIn: isLoggedIn, isDriver: isDriver));
+}
+
+Future<void> _requestGpsOnStartup() async {
+  try {
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      await Geolocator.openLocationSettings();
+    }
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      await Geolocator.requestPermission();
+    }
+  } catch (_) {}
 }
 
 class SmartRideApp extends StatelessWidget {
