@@ -8,7 +8,14 @@ import 'screens/driver_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: const FirebaseOptions(
+        apiKey: 'AIzaSyCjCBP_d5ds8g9fvuKdisXfKSKthKvk1jc',
+        appId: '1:835014509147:android:90fc22ebce14a9a631b57e',
+        messagingSenderId: '835014509147',
+        projectId: 'meshwar-badr',
+      ),
+    );
   } catch (_) {}
   final prefs = await SharedPreferences.getInstance();
   final isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
