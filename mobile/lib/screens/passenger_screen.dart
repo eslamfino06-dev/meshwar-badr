@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
-import 'map_picker_screen.dart';
 
 class PassengerScreen extends StatefulWidget {
   const PassengerScreen({super.key});
@@ -59,6 +59,46 @@ class _PassengerScreenState extends State<PassengerScreen> {
         offers.clear();
       });
     });
+
+    socket.on('ride:completed', (_) {
+      if (mounted) _showRatingDialog();
+    });
+  }
+
+  void _showRatingDialog() {
+    int selectedStars = 5;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('قيّم رحلتك مع الكابتن'),
+          content: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(5, (i) {
+              final star = i + 1;
+              return IconButton(
+                icon: Icon(
+                  star <= selectedStars ? Icons.star : Icons.star_border,
+                  color: Colors.amber,
+                  size: 32,
+                ),
+                onPressed: () => setDialogState(() => selectedStars = star),
+              );
+            }),
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () {
+                socket.emit('ride:rate', {'stars': selectedStars});
+                Navigator.pop(ctx);
+              },
+              child: const Text('إرسال التقييم'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _detectCurrentLocation() async {
@@ -116,79 +156,144 @@ class _PassengerScreenState extends State<PassengerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: pickupController,
-            readOnly: true,
-            onTap: _openMapPicker,
-            decoration: const InputDecoration(
-              labelText: 'نقطة الانطلاق (اضغط لتحديد موقعك أو لشخص آخر)',
-              suffixIcon: Icon(Icons.map, color: Colors.green),
+    return Stack(
+      children: [
+        FlutterMap(
+          options: MapOptions(
+            initialCenter: pickupLatLng,
+            initialZoom: 15,
+            onTap: (_, latLng) => setState(() {
+              pickupLatLng = latLng;
+              pickupController.text =
+                  'موقع محدد (${latLng.latitude.toStringAsFixed(4)}, ${latLng.longitude.toStringAsFixed(4)})';
+            }),
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.meshwar.badr',
+            ),
+            MarkerLayer(
+              markers: [
+                Marker(
+                  point: pickupLatLng,
+                  width: 50,
+                  height: 50,
+                  child: const Icon(Icons.location_pin, color: Colors.black, size: 44),
+                ),
+              ],
+            ),
+          ],
+        ),
+        Positioned(
+          top: 20,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 8)],
+              ),
+              child: const Text('تعيين نقطة الإقلال  <', style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: dropoffController,
-            decoration: const InputDecoration(labelText: 'الوجهة (مدينة بدر)'),
+        ),
+        Positioned(
+          bottom: 95,
+          left: 16,
+          child: FloatingActionButton.small(
+            backgroundColor: Colors.white,
+            onPressed: _detectCurrentLocation,
+            child: const Icon(Icons.near_me, color: Colors.black),
           ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 40,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: badrLandmarks.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 6),
-              itemBuilder: (context, index) {
-                final place = badrLandmarks[index];
-                return ActionChip(
-                  label: Text(place, style: const TextStyle(fontSize: 12)),
-                  onPressed: () => setState(() => dropoffController.text = place),
-                );
+        ),
+        Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 12)],
+            ),
+            child: InkWell(
+              onTap: _openRideBottomSheet,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.search, color: Colors.black87),
+                    SizedBox(width: 10),
+                    Text('ما وجهتك وكم التكلفة؟', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _openRideBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: pickupController,
+              decoration: const InputDecoration(labelText: 'نقطة الانطلاق'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: dropoffController,
+              decoration: const InputDecoration(labelText: 'الوجهة (مدينة بدر)'),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 40,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: badrLandmarks.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 6),
+                itemBuilder: (_, index) => ActionChip(
+                  label: Text(badrLandmarks[index], style: const TextStyle(fontSize: 12)),
+                  onPressed: () => dropoffController.text = badrLandmarks[index],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: priceController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'السعر المقترح (جنيه)'),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                requestRide();
               },
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F9D58), foregroundColor: Colors.white),
+              child: const Text('اطلب رحلة الآن'),
             ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: priceController,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'السعر المقترح (جنيه)'),
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: requestRide,
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
-            child: const Text('اطلب رحلة الآن'),
-          ),
-          const SizedBox(height: 12),
-          Text('الحالة: $status', style: const TextStyle(fontWeight: FontWeight.bold)),
-          const Divider(),
-          const Text('عروض الكباتن:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          Expanded(
-            child: ListView.builder(
-              itemCount: offers.length,
-              itemBuilder: (context, index) {
-                final offer = offers[index];
-                return Card(
-                  child: ListTile(
-                    title: Text('${offer['driverName']} - ${offer['price']} جنيه'),
-                    subtitle: Text('يصل خلال ${offer['etaMinutes']} دقائق'),
-                    trailing: ElevatedButton(
-                      onPressed: () => socket.emit('ride:accept_offer', {
-                        'rideId': offer['rideId'] ?? '',
-                        'offerId': offer['id'],
-                      }),
-                      child: const Text('قبول'),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
