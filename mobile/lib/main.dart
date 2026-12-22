@@ -100,6 +100,100 @@ class _HomeSwitcherState extends State<HomeSwitcher> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: Drawer(
+        child: Column(
+          children: [
+            UserAccountsDrawerHeader(
+              decoration: BoxDecoration(
+                color: isDriverMode ? Colors.indigo : const Color(0xFF0F9D58),
+              ),
+              accountName: const Text('مستخدم مشوار بدر', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              accountEmail: const Text('⭐ 5.00 (0)'),
+              currentAccountPicture: const CircleAvatar(
+                backgroundColor: Colors.white,
+                child: Icon(Icons.person, size: 40, color: Colors.grey),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.directions_car),
+              title: const Text('المدينة (بدر)'),
+              onTap: () => Navigator.pop(context),
+            ),
+            ListTile(
+              leading: const Icon(Icons.history),
+              title: const Text('سجل الطلبات'),
+              onTap: () {
+                Navigator.pop(context);
+                showDialog(
+                  context: context,
+                  builder: (_) => AlertDialog(
+                    title: const Text('سجل الطلبات'),
+                    content: const Text('لا توجد رحلات سابقة حتى الآن داخل مدينة بدر.'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً')),
+                    ],
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.notifications_none),
+              title: const Text('الإشعارات'),
+              onTap: () {
+                Navigator.pop(context);
+                showDialog(
+                  context: context,
+                  builder: (_) => AlertDialog(
+                    title: const Text('الإشعارات والعروض'),
+                    content: const Text('أهلاً بك في مشوار بدر 🛺\nترقبوا عروض وخصومات الشركة داخل مدينة بدر قريباً!'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً')),
+                    ],
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.support_agent),
+              title: const Text('الدعم (واتساب)'),
+              onTap: () {
+                Navigator.pop(context);
+                showDialog(
+                  context: context,
+                  builder: (_) => AlertDialog(
+                    title: const Text('الدعم الفني'),
+                    content: const Text('سيتم تحويلك لشات الدعم الفني عبر واتساب فور ربط رقم الشركة.'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً')),
+                    ],
+                  ),
+                );
+              },
+            ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isDriverMode ? Colors.green : const Color(0xFFC4F000),
+                    foregroundColor: isDriverMode ? Colors.white : Colors.black,
+                  ),
+                  onPressed: () {
+                    setState(() => isDriverMode = !isDriverMode);
+                    Navigator.pop(context);
+                  },
+                  child: Text(
+                    isDriverMode ? 'التبديل لوضع العميل' : 'وضع السائق',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
       appBar: AppBar(
         title: Text(isDriverMode ? 'وضع الكابتن (السائق)' : 'وضع العميل (الراكب)'),
         backgroundColor: isDriverMode ? Colors.indigo : Colors.green,
