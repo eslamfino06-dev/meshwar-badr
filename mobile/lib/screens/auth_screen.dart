@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../main.dart';
 
@@ -15,20 +16,26 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   final phoneController = TextEditingController();
   final nameController = TextEditingController();
-  final nationalIdController = TextEditingController();
   final emergencyPhoneController = TextEditingController();
   final otpController = TextEditingController();
+  String? nationalIdImagePath;
   bool isDriver = false;
   bool isLoading = false;
   bool otpSent = false;
   String? _verificationId;
 
+  Future<void> pickNationalIdPhoto() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.camera);
+    if (picked != null && mounted) {
+      setState(() => nationalIdImagePath = picked.path);
+    }
+  }
+
   Future<void> sendOtp() async {
     var phone = phoneController.text.trim();
-    final nationalId = nationalIdController.text.trim();
-    if (phone.isEmpty || nationalId.isEmpty) {
+    if (phone.isEmpty || nationalIdImagePath == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('من فضلك أدخل رقم الموبايل والرقم القومي')),
+        const SnackBar(content: Text('من فضلك أدخل رقم الموبايل وصوّر البطاقة الشخصية')),
       );
       return;
     }
@@ -113,7 +120,7 @@ class _AuthScreenState extends State<AuthScreen> {
             body: jsonEncode({
               'phone': phone,
               'name': nameController.text.trim().isEmpty ? 'مستخدم' : nameController.text.trim(),
-              'nationalId': nationalIdController.text.trim(),
+              'nationalIdImage': nationalIdImagePath ?? '',
               'emergencyPhone': emergencyPhoneController.text.trim(),
             }),
           )
@@ -127,7 +134,7 @@ class _AuthScreenState extends State<AuthScreen> {
     await prefs.setBool('isLoggedIn', true);
     await prefs.setString('phone', phone);
     await prefs.setString('name', nameController.text.trim());
-    await prefs.setString('nationalId', nationalIdController.text.trim());
+    await prefs.setString('nationalIdImage', nationalIdImagePath ?? '');
     await prefs.setBool('isDriver', isDriver);
 
     setState(() => isLoading = false);
@@ -181,13 +188,15 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: nationalIdController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'الرقم القومي (للطوارئ والأمان)',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.badge),
+            Card(
+              child: ListTile(
+                leading: Icon(
+                  nationalIdImagePath != null ? Icons.check_circle : Icons.camera_alt,
+                  color: nationalIdImagePath != null ? Colors.green : Colors.grey.shade700,
+                ),
+                title: const Text('صورة البطاقة الشخصية (للطوارئ والأمان)'),
+                subtitle: Text(nationalIdImagePath != null ? 'تم تصوير البطاقة بنجاح' : 'اضغط لتصوير البطاقة'),
+                onTap: pickNationalIdPhoto,
               ),
             ),
             const SizedBox(height: 12),

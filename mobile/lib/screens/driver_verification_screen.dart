@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 
 class DriverVerificationScreen extends StatefulWidget {
   final String phone;
@@ -117,12 +118,18 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
             _buildDocTile(
               'صورة البطاقة الشخصية',
               hasNationalId,
-              () => setState(() => hasNationalId = true),
+              () async {
+                final img = await ImagePicker().pickImage(source: ImageSource.camera);
+                if (img != null && mounted) setState(() => hasNationalId = true);
+              },
             ),
             _buildDocTile(
               'صورة الرقم المسلسل / المركبة',
               hasSerialPhoto,
-              () => setState(() => hasSerialPhoto = true),
+              () async {
+                final img = await ImagePicker().pickImage(source: ImageSource.camera);
+                if (img != null && mounted) setState(() => hasSerialPhoto = true);
+              },
             ),
             const SizedBox(height: 24),
             ElevatedButton(
